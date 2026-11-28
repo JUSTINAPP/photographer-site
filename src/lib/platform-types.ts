@@ -9,7 +9,7 @@ export const prospectStages: [string, string][] = [
   ['new', 'New'], ['contacted', 'Contacted'], ['replied', 'Replied'], ['demo', 'Demo'],
   ['onboarding', 'Onboarding'], ['won', 'Customer'], ['lost', 'Closed'],
 ];
-export const planOptions: [string, string][] = [['independent', 'Independent'], ['studio', 'Studio'], ['production', 'Production']];
+export const planOptions: [string, string][] = [['independent', 'Website'], ['studio', 'Website Plus'], ['production', 'Studio']];
 export const accountStatuses: [string, string][] = [['trial', 'Trial'], ['active', 'Active'], ['complimentary', 'Complimentary'], ['paused', 'Paused']];
 export const platformDate = (value: string | null) => value
   ? new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeZone: 'Australia/Sydney' }).format(new Date(value)) : '—';
