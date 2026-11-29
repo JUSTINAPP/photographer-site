@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
 import { priceAmount, keyMode, canStartSubscription, isSandboxTester, billingSavings } from '../src/lib/billing/model';
+import { expireOwnedCheckout } from '../src/lib/billing/checkout';
 import { syncCatalog } from '../src/lib/billing/catalog';
 
 test('annual billing uses the annual total and rejects invalid or zero paid prices', () => {
@@ -53,4 +54,17 @@ test('annual savings compare twelve monthly payments with the actual annual char
  assert.deepEqual(billingSavings({monthly:42,annual:35}),{yearly:42000,saving:8400,percent:16});
  assert.deepEqual(billingSavings({monthly:69,annual:59}),{yearly:70800,saving:12000,percent:14});
  assert.equal(billingSavings({monthly:22,annual:22}).saving,0);
+});
+
+test('changing billing choices expires only the owned open session and never a completed payment',async()=>{
+ let expired=0;
+ let session={id:'cs_local',status:'open',customer:'cus_owner',client_reference_id:'workspace',metadata:{fresnel_workspace:'workspace'}};
+ const fake={checkout:{sessions:{retrieve:async()=>session,expire:async()=>{expired++;}}}} as unknown as Stripe;
+ const account={checkout_session:'cs_local',customer_id:'cus_owner'};
+ assert.equal(await expireOwnedCheckout(fake,account,'workspace'),true);assert.equal(expired,1);
+ session={...session,status:'complete'};
+ assert.equal(await expireOwnedCheckout(fake,account,'workspace'),false);assert.equal(expired,1);
+ session={...session,status:'open',client_reference_id:'another-studio'};
+ await assert.rejects(expireOwnedCheckout(fake,account,'workspace'),/ownership/);assert.equal(expired,1);
+ await assert.rejects(expireOwnedCheckout(fake,{...account,customer_id:'another-customer'},'workspace'),/ownership/);
 });

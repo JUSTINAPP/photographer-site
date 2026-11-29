@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireStudioAccess } from '@/lib/supabase';
 import { billingDatabase, billingMode, billingOrigin, checkoutEnabled, sandboxAccess, stripeClient } from '@/lib/billing/server';
 import { canStartSubscription, priceAmount, validPlan } from '@/lib/billing/model';
+import { expireOwnedCheckout } from '@/lib/billing/checkout';
 import { publicPrices } from '@/lib/platform-pricing';
 
 export async function startCheckout(form: FormData) {
@@ -18,6 +19,17 @@ export async function startCheckout(form: FormData) {
     const { data: price, error } = await service.from('billing_prices').select('*').eq('mode', mode).eq('plan', plan).eq('interval', interval).eq('current', true).single();
     const displayed = (await publicPrices()).find(p => p.id === plan)!;
     if (error || !price || (mode === 'live' && Number(price.amount) !== priceAmount(displayed, interval))) throw Error('Pricing is not synced.');
+    const previous = await service.from('billing_accounts').select('customer_id,checkout_session,checkout_price,checkout_attempt,checkout_expires_at')
+      .eq('mode',mode).eq('workspace_id',workspace.id).maybeSingle();
+    if(previous.error) throw Error('Billing account could not be checked.');
+    if(previous.data?.checkout_price && previous.data.checkout_price !== price.price_id
+      && Date.parse(previous.data.checkout_expires_at || '') > Date.now()) {
+      const expired = await expireOwnedCheckout(stripe,previous.data,workspace.id);
+      if(!expired) redirect('/studio/billing?notice=existing');
+      const reset=await service.from('billing_accounts').update({checkout_expires_at:null})
+        .eq('mode',mode).eq('workspace_id',workspace.id).eq('checkout_attempt',previous.data.checkout_attempt);
+      if(reset.error) throw Error('Previous checkout could not be released.');
+    }
     const reserved = await db.rpc('reserve_billing_checkout', { studio: workspace.id, billing_mode: mode, stripe_price: price.price_id });
     if (reserved.error || !reserved.data) redirect('/studio/billing?notice=open');
     const account = reserved.data;
