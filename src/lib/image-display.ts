@@ -3,9 +3,11 @@ export function imageWidth(width:number){return imageWidths.find(size=>size>=wid
 export function imageDisplayUrl(source:string,width:number) {
  const size=imageWidth(width);
  if(/\.(svg|gif)(?:$|[?#])/i.test(source))return source;
+ if(source.startsWith('/api/admin/media/'))return source;
  if(source.startsWith('/')&&!source.startsWith('//')) return '/_next/image?url='+encodeURIComponent(source)+'&w='+size+'&q=80';
  try {
   const url=new URL(source);
+  if(url.pathname.startsWith('/api/admin/media/'))return source;
   if(url.protocol!=='https:'||url.username||url.password)return source;
   if(/\.(svg|gif)(?:$|\?)/i.test(url.pathname))return source;
   // Signed originals must remain private and must never enter a public image cache.

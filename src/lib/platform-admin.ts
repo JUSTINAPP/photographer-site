@@ -17,6 +17,6 @@ export async function platformStudios() {
   const { db } = await requirePlatformAdmin();
   const { data, error } = await db.rpc('platform_studio_directory');
   if (error) throw new Error('Studios could not be loaded. Please refresh Admin.');
-  return (data ?? []) as PlatformStudio[];
+  return ((data ?? []) as PlatformStudio[]).filter(studio => studio.id !== 'f4e50e10-0000-4000-8000-000000000001');
 }
 

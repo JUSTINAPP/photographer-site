@@ -20,3 +20,7 @@ test('preview conversion bounds dimensions, strips metadata and leaves source by
 test('small originals are not enlarged',async()=>{
  const original=await sharp({create:{width:100,height:80,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).png().toBuffer();const info=await sharp(await resizeImagePreview(original,960)).metadata();assert.equal(info.width,100);assert.equal(info.hasAlpha,true);
 });
+
+test('private admin brand images bypass public image transformation caches',()=>{
+ for(const url of ['/api/admin/media/asset-id','https://www.fresnelstudio.com/api/admin/media/asset-id'])assert.equal(imageDisplayUrl(url,480),url);
+});

@@ -4,8 +4,8 @@ import { saveGrowthRecord, archiveGrowthRecord } from '@/app/studio/social/actio
 import { SubmitButton } from './ActionFeedback';
 import TeamAccessSelect from './TeamAccessSelect';
 import type { GrowthRecord } from '@/lib/social-workspace';
-export function GrowthForm({kind,record,pillars=[]}: {kind:string;record?:GrowthRecord;pillars?:GrowthRecord[]}) {
- const [state,action]=useActionState(saveGrowthRecord.bind(null,kind),{message:''});
+export function GrowthForm({kind,record,pillars=[],admin=false}: {kind:string;record?:GrowthRecord;pillars?:GrowthRecord[];admin?:boolean}) {
+ const [state,action]=useActionState((_state: {message:string}, form:FormData)=>saveGrowthRecord(kind,_state,form,admin),{message:''});
  return <form action={action} className="growth-form">
  {record&&<input type="hidden" name="id" value={record.id}/>}
  {kind==='guidelines'?<input type="hidden" name="title" value="Studio guidelines"/>:<label>{kind==='pillar'?'Content pillar':kind==='review'?'Review title':'Title'}<input name="title" required maxLength={180} defaultValue={record?.title}/></label>}
@@ -15,8 +15,8 @@ export function GrowthForm({kind,record,pillars=[]}: {kind:string;record?:Growth
  <SubmitButton className="primary-button">Save {kind==='guidelines'?'guidelines':kind}</SubmitButton><p role="status">{state.message}</p>
  </form>;
 }
-export function ArchiveGrowth({id}:{id:string}){return <form action={archiveGrowthRecord.bind(null,id)}><SubmitButton className="secondary-button">Archive</SubmitButton></form>}
-export function ConnectionForm({service,record}:{service:string;record?:GrowthRecord}){
- const [state,action]=useActionState(saveGrowthRecord.bind(null,'connection'),{message:''});
+export function ArchiveGrowth({id,admin=false}:{id:string;admin?:boolean}){return <form action={()=>archiveGrowthRecord(id,admin)}><SubmitButton className="secondary-button">Archive</SubmitButton></form>}
+export function ConnectionForm({service,record,admin=false}:{service:string;record?:GrowthRecord;admin?:boolean}){
+ const [state,action]=useActionState((_state: {message:string}, form:FormData)=>saveGrowthRecord('connection',_state,form,admin),{message:''});
  return <form action={action} className="growth-form"><input type="hidden" name="title" value={service}/>{record&&<input type="hidden" name="id" value={record.id}/>}<label>{service==='website-analytics'?'GA4 property ID':service==='search-console'?'Search Console property':'Account / profile identifier'}<input name="property" required defaultValue={record?.data.property} placeholder={service==='search-console'?'sc-domain:yourwebsite.com':service==='website-analytics'?'123456789':''}/></label><label>Account dashboard link<input name="url" type="url" defaultValue={record?.data.url} placeholder="https://"/></label><SubmitButton className="primary-button">Save account settings</SubmitButton><p role="status">{state.message}</p></form>;
 }

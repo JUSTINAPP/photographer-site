@@ -1,0 +1,5 @@
+'use client';
+import {useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {ActionButton} from '@/components/ActionFeedback';
+export default function BrandImageUpload(){const router=useRouter();const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');return <form className="growth-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;setBusy(true);setMessage('');try{const response=await fetch('/api/admin/media',{method:'POST',body:new FormData(form)});const result=await response.json();if(!response.ok)throw Error(result.error||'Upload failed.');form.reset();setMessage('Brand image uploaded.');router.refresh();}catch(error){setMessage(error instanceof Error?error.message:'Upload failed. Please try again.');}finally{setBusy(false)}}}><label>Upload a brand image<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required disabled={busy}/></label><p>JPEG, PNG or WebP · under 3 MB. Stored privately for Fresnel admin.</p><ActionButton type="submit" className="primary-button" busy={busy}>Upload image</ActionButton><p role="status">{message}</p></form>}

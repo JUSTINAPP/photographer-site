@@ -6,14 +6,14 @@ import { ChevronDown } from 'lucide-react';
 
 type Group = { heading: string; selected: boolean; content: ReactNode };
 
-export default function StudioNavigation({ groups }: { groups: Group[] }) {
+export default function StudioNavigation({ groups, label = "Studio navigation" }: { groups: Group[]; label?:string }) {
   const pathname = usePathname();
   const activeGroup = groups.find(group => group.selected)?.heading ?? null;
   const [open, setOpen] = useState<string | null>(activeGroup);
   const id = useId();
   useEffect(() => { setOpen(activeGroup); }, [pathname, activeGroup]);
 
-  return <nav aria-label="Studio navigation">{groups.map(({ heading, selected, content }, index) => {
+  return <nav aria-label={label}>{groups.map(({ heading, selected, content }, index) => {
     const collapsible = heading === 'Social Calendar' || heading === 'Marketing';
     const expanded = open === heading;
     const panelId = `${id}-section-${index}`;

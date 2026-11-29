@@ -1,8 +1,9 @@
+import { brandWorkspace } from './brand-workspace';
 import { studioBrand, requireStudioAccess } from './supabase';
 import type { Media, SocialPost, SocialChannel } from '@/components/social-calendar/model';
 export interface GrowthRecord {id:string;kind:string;title:string;data:Record<string,string>;created_at:string;}
-export async function socialWorkspace({library=false}:{library?:boolean}={}) {
- const session=await requireStudioAccess('social');const {db,workspace}=session;
+export async function socialWorkspace({library=false,admin=false}:{library?:boolean;admin?:boolean}={}) {
+ const session=admin?await brandWorkspace():await requireStudioAccess('social');const {db,workspace}=session;
  const [schedule,growth,total,preview]=await Promise.all([
  db.from('studio_schedule').select('*').eq('workspace_id',workspace.id).eq('kind','social').order('day',{nullsFirst:false}).order('local_time'),
  db.from('studio_growth_records').select('*').eq('workspace_id',workspace.id).eq('archived',false).order('created_at',{ascending:false}),
@@ -20,9 +21,9 @@ export async function socialWorkspace({library=false}:{library?:boolean}={}) {
  });
  return {...session,posts,media:assets,mediaCount:total.count??0,records:growth.data as GrowthRecord[]};
 }
-export async function growthWorkspace() {
- const session=await requireStudioAccess('social');
- const [records,website]=await Promise.all([session.db.from('studio_growth_records').select('*').eq('workspace_id',session.workspace.id).eq('archived',false).order('created_at',{ascending:false}),studioBrand(session.workspace.id)]);
+export async function growthWorkspace({admin=false}:{admin?:boolean}={}) {
+ const session=admin?await brandWorkspace():await requireStudioAccess('social');
+ const [records,website]=await Promise.all([session.db.from('studio_growth_records').select('*').eq('workspace_id',session.workspace.id).eq('archived',false).order('created_at',{ascending:false}),admin?Promise.resolve({data:{draft_name:'Fresnel Studio'}}):studioBrand(session.workspace.id)]);
  if(records.error)throw Error('Marketing settings could not be loaded. Please refresh.');
  return {...session,studioName:website.data?.draft_name||session.workspace.name,records:records.data as GrowthRecord[]};
 }

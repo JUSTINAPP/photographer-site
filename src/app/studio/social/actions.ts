@@ -1,4 +1,5 @@
 'use server';
+import { brandWorkspace } from '@/lib/brand-workspace';
 import { revalidatePath } from 'next/cache';
 import { requireStudioAccess } from '@/lib/supabase';
 import { validDay } from '@/lib/studio-planner';
@@ -6,8 +7,8 @@ import { workspaceIdPattern } from '@/lib/studio-access';
 import type { SocialPost } from '@/components/social-calendar/model';
 
 const channels: Record<string,string> = { instagram:'Instagram', facebook:'Facebook', linkedin:'LinkedIn', tiktok:'TikTok', event:'Event', article:'Article' };
-export async function saveSocialPost(post: SocialPost) {
-  const { db, workspace } = await requireStudioAccess('social');
+export async function saveSocialPost(post: SocialPost, admin = false) {
+  const { db, workspace } = (admin ? await brandWorkspace() : await requireStudioAccess('social'));
   if ((post.id && !workspaceIdPattern.test(post.id)) || !post.title.trim() || post.title.length > 150 || post.caption.length > 3000 || (post.contentBrief?.length ?? 0)>3000 || !channels[post.channel]
     || !['draft','scheduled','published'].includes(post.status) || !['grid','carousel','reel','story'].includes(post.format ?? 'grid')
     || (post.scheduledDate && !validDay(post.scheduledDate)) || (post.scheduledTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(post.scheduledTime))
@@ -25,19 +26,19 @@ export async function saveSocialPost(post: SocialPost) {
   const query = post.id ? db.from('studio_schedule').update(values).eq('id',post.id).eq('workspace_id',workspace.id).eq('kind','social') : db.from('studio_schedule').insert(values);
   const result = await query.select('id').single();
   if (result.error) return { error:'Your post wasn’t saved. Please try again.' };
-  revalidatePath('/studio/social'); revalidatePath('/studio/calendar');
+  revalidatePath('/admin/social'); revalidatePath('/studio/social'); revalidatePath('/studio/calendar');
   return { id:result.data.id as string };
 }
-export async function archiveSocialPost(id: string) {
-  const { db, workspace } = await requireStudioAccess('social');
+export async function archiveSocialPost(id: string, admin = false) {
+  const { db, workspace } = (admin ? await brandWorkspace() : await requireStudioAccess('social'));
   if (!workspaceIdPattern.test(id)) return { error:'Choose a valid post.' };
   // Keep recoverable drafts rather than permanently deleting creative work.
   const result=await db.from('studio_schedule').update({day:null,local_time:null,status:'draft'}).eq('id',id).eq('workspace_id',workspace.id).eq('kind','social');
   if(result.error)return {error:'Could not unschedule this post.'};
-  revalidatePath('/studio/social');revalidatePath('/studio/calendar');return {ok:true};
+  revalidatePath('/admin/social'); revalidatePath('/studio/social');revalidatePath('/studio/calendar');return {ok:true};
 }
-export async function saveGrowthRecord(kind: string, _state: {message:string}, form: FormData) {
-  const { db, workspace, platformAdmin } = await requireStudioAccess('social');
+export async function saveGrowthRecord(kind: string, _state: {message:string}, form: FormData, admin = false) {
+  const { db, workspace, platformAdmin } = (admin ? await brandWorkspace() : await requireStudioAccess('social'));
   if (!['idea','pillar','guidelines','connection','review'].includes(kind) || (kind === 'connection' && !platformAdmin)) return {message:'Only the Fresnel administrator can verify a new connection.'};
   const id=String(form.get('id')??'');const title=String(form.get('title')??'').trim();
   if ((id&&!workspaceIdPattern.test(id)) || !title || title.length>180) return {message:'Add a title of up to 180 characters.'};
@@ -52,11 +53,11 @@ export async function saveGrowthRecord(kind: string, _state: {message:string}, f
     : ['connection','guidelines'].includes(kind) ? db.from('studio_growth_records').upsert(values,{onConflict:'workspace_id,kind,title',ignoreDuplicates:false}) : db.from('studio_growth_records').insert(values);
   const {error}=await query;
   if(error) return {message:'Could not save. Please try again.'};
-  revalidatePath('/studio/social','layout');revalidatePath('/studio/marketing','layout');return {message:'Saved.'};
+  revalidatePath('/admin/social','layout');revalidatePath('/admin/marketing','layout');revalidatePath('/studio/social','layout');revalidatePath('/studio/marketing','layout');return {message:'Saved.'};
 }
-export async function archiveGrowthRecord(id:string) {
-  const {db,workspace}=await requireStudioAccess('social');
+export async function archiveGrowthRecord(id:string, admin = false) {
+  const {db,workspace}=(admin ? await brandWorkspace() : await requireStudioAccess('social'));
   if(!workspaceIdPattern.test(id))return;
   const {error}=await db.from('studio_growth_records').update({archived:true}).eq('id',id).eq('workspace_id',workspace.id).neq('kind','connection');
-  if(error)throw Error('Could not archive this item.');revalidatePath('/studio/social','layout');
+  if(error)throw Error('Could not archive this item.');revalidatePath('/admin/social','layout');revalidatePath('/admin/marketing','layout');revalidatePath('/studio/social','layout');
 }

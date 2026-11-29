@@ -1,3 +1,4 @@
+import AdminNavigation from '@/components/admin/AdminNavigation';
 import Link from 'next/link';
 import FresnelMark from '@/components/FresnelMark';
 import { ActionLink, SubmitButton } from '@/components/ActionFeedback';
@@ -12,12 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <aside className="studio-sidebar">
       <Link className="studio-identity" href="/admin"><FresnelMark /> Fresnel Studios</Link>
       <span className="studio-owner">Platform admin</span>
-      <nav aria-label="Admin navigation">
-        <ActionLink className="studio-nav" href="/admin">Studios</ActionLink>
-        <ActionLink className="studio-nav" href="/admin/prospects">Prospects</ActionLink>
-        <ActionLink className="studio-nav" href="/admin/pricing">Pricing</ActionLink>
-        <ActionLink className="studio-nav" href="/admin/support">Support activity</ActionLink>
-      </nav>
+      <AdminNavigation />
       <div className="sidebar-bottom studio-sidebar-footer">
         <ActionLink href="/studio">My studio →</ActionLink>
         <Link href="/" target="_blank">Public website ↗</Link>
