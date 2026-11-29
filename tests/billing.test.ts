@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type Stripe from 'stripe';
-import { priceAmount, keyMode, canStartSubscription } from '../src/lib/billing/model';
+import { priceAmount, keyMode, canStartSubscription, isSandboxTester, billingSavings } from '../src/lib/billing/model';
 import { syncCatalog } from '../src/lib/billing/catalog';
 
 test('annual billing uses the annual total and rejects invalid or zero paid prices', () => {
@@ -37,4 +37,20 @@ test('catalog adopts the existing exact-name product, reuses prices and creates 
 test('catalog rejects duplicate manually created matching products', async()=>{
  const fake={products:{list:()=>({async *[Symbol.asyncIterator](){yield {id:'a',name:'Fresnel Website',metadata:{}};yield {id:'b',name:'Fresnel Website',metadata:{}};}})}} as unknown as Stripe;
  await assert.rejects(syncCatalog(fake,'test',[{id:'independent',name:'Website',monthly:22,annual:19}],[]),/More than one/);
+});
+
+test('sandbox invitations require an exact verified email and do not open testing to other accounts',()=>{
+ const user={email:'Tester@Example.com',email_confirmed_at:'2026-11-29T00:00:00Z'};
+ assert.equal(isSandboxTester(false,user,' tester@example.com, another@example.com '),true);
+ assert.equal(isSandboxTester(false,{...user,email_confirmed_at:null},'tester@example.com'),false);
+ assert.equal(isSandboxTester(false,{...user,email:'other@example.com'},'tester@example.com'),false);
+ assert.equal(isSandboxTester(false,{...user,email:'attacker+tester@example.com'},'tester@example.com'),false);
+ assert.equal(isSandboxTester(false,user,''),false);
+ assert.equal(isSandboxTester(true,user,''),true);
+});
+test('annual savings compare twelve monthly payments with the actual annual charge',()=>{
+ assert.deepEqual(billingSavings({monthly:22,annual:19}),{yearly:22800,saving:3600,percent:13});
+ assert.deepEqual(billingSavings({monthly:42,annual:35}),{yearly:42000,saving:8400,percent:16});
+ assert.deepEqual(billingSavings({monthly:69,annual:59}),{yearly:70800,saving:12000,percent:14});
+ assert.equal(billingSavings({monthly:22,annual:22}).saving,0);
 });

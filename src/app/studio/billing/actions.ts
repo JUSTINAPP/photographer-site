@@ -1,14 +1,14 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { requireStudioAccess } from '@/lib/supabase';
-import { billingDatabase, billingMode, billingOrigin, checkoutEnabled, stripeClient } from '@/lib/billing/server';
+import { billingDatabase, billingMode, billingOrigin, checkoutEnabled, sandboxAccess, stripeClient } from '@/lib/billing/server';
 import { canStartSubscription, priceAmount, validPlan } from '@/lib/billing/model';
 import { publicPrices } from '@/lib/platform-pricing';
 
 export async function startCheckout(form: FormData) {
   const { db, user, workspace, platformAdmin } = await requireStudioAccess('owner');
   if (form.get('workspace') !== workspace.id) redirect('/studio/billing?notice=changed');
-  if (!checkoutEnabled(platformAdmin)) redirect('/studio/billing?notice=disabled');
+  if (!checkoutEnabled(sandboxAccess(platformAdmin, user))) redirect('/studio/billing?notice=disabled');
   const plan = String(form.get('plan'));
   const interval = String(form.get('interval'));
   if (!validPlan(plan) || (interval !== 'month' && interval !== 'year')) redirect('/studio/billing?notice=invalid');
@@ -57,9 +57,9 @@ export async function startCheckout(form: FormData) {
 }
 
 export async function openBillingPortal(form: FormData) {
-  const { db, workspace, platformAdmin } = await requireStudioAccess('owner');
+  const { db, user, workspace, platformAdmin } = await requireStudioAccess('owner');
   if (form.get('workspace') !== workspace.id) redirect('/studio/billing?notice=changed');
-  if (!checkoutEnabled(platformAdmin)) redirect('/studio/billing?notice=disabled');
+  if (!checkoutEnabled(sandboxAccess(platformAdmin, user))) redirect('/studio/billing?notice=disabled');
   let destination = '';
   try {
     const { data, error } = await db.from('billing_accounts').select('customer_id').eq('workspace_id', workspace.id).eq('mode', billingMode()).single();

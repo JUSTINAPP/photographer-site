@@ -19,3 +19,17 @@ export function keyMode(key: string): BillingMode {
 export function paidStatus(status: string) { return status === 'active'; }
 export function platformStatus(status: string) { return status === 'active' ? 'active' : 'paused'; }
 export function canStartSubscription(status: string) { return ['canceled', 'incomplete_expired'].includes(status); }
+
+export function isSandboxTester(platformAdmin: boolean, user: { email?: string | null; email_confirmed_at?: string | null }, allowlist: string) {
+  if (platformAdmin) return true;
+  if (!user.email_confirmed_at || !user.email) return false;
+  const allowed = allowlist.split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+  return allowed.includes(user.email.trim().toLowerCase());
+}
+
+export function billingSavings(plan: {monthly: number; annual: number}) {
+  const monthlyYear = priceAmount(plan, 'month') * 12;
+  const yearly = priceAmount(plan, 'year');
+  const saving = Math.max(0, monthlyYear - yearly);
+  return { yearly, saving, percent: Math.floor(saving * 100 / monthlyYear) };
+}
