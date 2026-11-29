@@ -23,5 +23,5 @@ export async function POST(request:Request){
  const source_url=new URL('/api/admin/media/'+id,request.url).href;
  const {error}=await db.from('studio_media').insert({id,workspace_id:workspace.id,name:file.name.slice(0,150)||'Brand image',kind:'photo',source_url});
  if(error){await db.storage.from('studio-originals').remove([path]);return Response.json({error:'The image could not be saved. Please try again.'},{status:503});}
- return Response.json({ok:true},{headers:{'Cache-Control':'no-store'}});
+ return Response.json({ok:true,media:{id,name:file.name.slice(0,150)||'Brand image',kind:'photo',source_url}},{headers:{'Cache-Control':'no-store'}});
 }
