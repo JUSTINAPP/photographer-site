@@ -17,7 +17,7 @@ const groups = [
   ['Sales', [['Proposals', '/studio/tools/proposals', FileText], ['Invoices', '/studio/tools/invoices', FileText], ['Shop', '/studio/shop', ShoppingBag]]],
   ['Social Calendar', [['Social calendar', '/studio/social', CalendarDays], ['Ideas', '/studio/social/ideas', Lightbulb], ["What’s on", '/studio/social/whats-on', Megaphone], ['Guidelines', '/studio/social/guidelines', Palette], ['Content', '/studio/social/content', FolderOpen], ['Analytics', '/studio/social/analytics', BarChart3]]],
   ['Marketing', [['Campaigns', '/studio/marketing/campaigns', Mail], ['Search & Visibility', '/studio/marketing/search-console', Search], ['Google Business', '/studio/marketing/google-business', MapPin], ['Google Ads', '/studio/marketing/google-ads', Target], ['Website Analytics', '/studio/marketing/website-analytics', TrendingUp], ['Reviews', '/studio/marketing/reviews', Star]]],
-  ['Studio', [['Import website', '/studio/import', ArrowDownToLine], ['Settings', '/studio/settings', SlidersHorizontal], ['Site speed', '/studio/performance', TrendingUp]]],
+  ['Studio', [['Import website', '/studio/import', ArrowDownToLine], ['Settings', '/studio/settings', SlidersHorizontal], ['Billing', '/studio/billing', FileText], ['Site speed', '/studio/performance', TrendingUp]]],
 ] as const;
 
 const helpTopics: Record<string, string> = {
@@ -66,7 +66,7 @@ export default async function StudioShell({ children, active = 'Overview', demo 
       <nav aria-label="Studio navigation">
         {groups.map(([heading, links]) => <div key={heading} className={"studio-nav-group" + (["Social Calendar","Marketing"].includes(heading)?" growth-nav-group":"")}>
           {heading && <p className="nav-heading">{heading}</p>}
-          {links.filter(([label]) => demo ? !['Calendar', 'Media', 'Edit website', 'Shop', 'Social', 'Settings'].includes(label)
+          {links.filter(([label]) => label === 'Billing' ? !demo && role === 'owner' : demo ? !['Calendar', 'Media', 'Edit website', 'Shop', 'Social', 'Settings'].includes(label)
             : isStudioAdmin(role) || ['Overview', 'Projects', 'Media',
               ...(role === 'social' ? ['Social calendar', 'Ideas', 'What’s on', 'Guidelines', 'Content', 'Analytics', 'Search & Visibility', 'Google Business', 'Google Ads', 'Website Analytics', 'Reviews'] : ['Edit website']),
               ...(role === 'assistant' ? ['Calendar'] : []),
