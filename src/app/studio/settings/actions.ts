@@ -11,6 +11,17 @@ function finish(section: string, status: string): never {
   redirect('/studio/settings?settings=' + status + '#' + section);
 }
 
+export async function saveStudioDetails(id: string, form: FormData) {
+  const { db, workspace } = await requireStudioAccess('admin');
+  if (id !== workspace.id) return { error: 'The active studio changed. Reopen Settings before saving.' };
+  const name = String(form.get('name') ?? '').trim().slice(0, 100);
+  const rawWebsite = String(form.get('currentWebsite') ?? '').trim();
+  const currentWebsite = websiteImage(rawWebsite);
+  if (!name || (rawWebsite && !currentWebsite)) return { error: 'Check the studio name and website address.' };
+  const { error } = await db.rpc('patch_studio_settings', { studio: id, patch: { name, currentWebsite } });
+  return error ? { error: 'Could not save your studio. Please try again.' } : { error: '' };
+}
+
 export async function saveStudioSettings(id: string, section: 'studio' | 'logo' | 'domain' | 'enquiries', form: FormData) {
   const { db, workspace } = await requireStudioAccess('admin');
   if (id !== workspace.id) finish('studio', 'changed');

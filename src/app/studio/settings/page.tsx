@@ -8,6 +8,7 @@ import StudioLogoSettings from '@/components/StudioLogoSettings';
 import StudioTeamSettings from '@/components/StudioTeamSettings';
 import SettingsDesignPanel from '@/components/SettingsDesignPanel';
 import WebsiteBuilder from '@/components/WebsiteBuilder';
+import StudioDetailsForm from '@/components/StudioDetailsForm';
 import { requireStudioAccess } from '@/lib/supabase';
 import { normaliseWebsite, preloadWebsiteDraft } from '@/lib/website';
 import { portfolioDomainTokens } from '@/lib/studio-domain';
@@ -60,12 +61,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {live && <form action={takeWebsiteOffline.bind(null, id)}><SubmitButton className="settings-text-button">Take the website offline</SubmitButton></form>}
     </section>
 
-    <form id="studio" action={saveStudioSettings.bind(null, id, 'studio')} className="studio-panel studio-setting-form">
-      <h2>Studio</h2>
-      <label>Portfolio name<input name="name" required maxLength={100} defaultValue={name} /></label>
-      <label>Current website<input name="currentWebsite" type="url" defaultValue={draft.currentWebsite} placeholder="https://yourportfolio.com" /></label>
-      <SubmitButton className="primary-button">Save studio</SubmitButton>
-    </form>
+    <StudioDetailsForm id={id} name={name} website={draft.currentWebsite} />
 
     <SettingsDesignPanel>
       {projects.error || media.error ? <p role="alert">The editor could not load.</p> :
