@@ -1,4 +1,5 @@
 'use client';
+import PasswordInput from './PasswordInput';
 
 import { SubmitButton } from '@/components/ActionFeedback';
 
@@ -11,7 +12,7 @@ export default function LoginForm({ signup = false, studio }: { signup?: boolean
     <label htmlFor="email">Email address</label>
     <input id="email" name="email" type="email" autoComplete="email" required placeholder="you@yourstudio.com" />
     <label htmlFor="password">Password</label>
-    <input id="password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : undefined} required />
+    <PasswordInput id="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : undefined} required />
     {signup && <p>Use at least 12 characters.</p>}
     <SubmitButton className="primary-button account-submit">
       {pending ? (signup ? 'Creating account…' : 'Signing in…') : signup ? 'Create account' : 'Sign in'}
