@@ -9,7 +9,9 @@ export default function StudioDetailsForm({ id, name, website }: { id: string; n
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState('');
-  return <form id="studio" className="studio-panel studio-setting-form" action={form => {
+  return <form id="studio" className="studio-panel studio-setting-form" onSubmit={event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     setMessage('');
     startTransition(async () => {
       try {
