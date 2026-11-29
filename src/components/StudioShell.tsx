@@ -3,6 +3,7 @@ import { SubmitButton } from '@/components/ActionFeedback';
 import FresnelMark from '@/components/FresnelMark';
 import Link from 'next/link';
 import StudioNavLoading from '@/components/StudioNavLoading';
+import StudioNavigation from '@/components/StudioNavigation';
 import { LayoutGrid, CalendarDays, Images, Users, Camera, FileText, Globe, ArrowDownToLine, ArrowUpRight, Mail, Palette, ShoppingBag, Instagram, SlidersHorizontal, CircleHelp, Lightbulb, Megaphone, BarChart3, Search, MapPin, Target, TrendingUp, Star, FolderOpen, Sparkles } from 'lucide-react';
 import { endSupport } from '@/app/admin/actions';
 import { switchStudio } from '@/app/studio/settings/team/actions';
@@ -63,22 +64,22 @@ export default async function StudioShell({ children, active = 'Overview', demo 
           <option key={studio.id} value={studio.id}>{studio.id === studioId ? name : studio.name}</option>
         )}</select></label><SubmitButton className="secondary-button">Open</SubmitButton>
       </form>}
-      <nav aria-label="Studio navigation">
-        {groups.map(([heading, links]) => <div key={heading} className={"studio-nav-group" + (["Social Calendar","Marketing"].includes(heading)?" growth-nav-group":"")}>
-          {heading && <p className="nav-heading">{heading}</p>}
-          {links.filter(([label]) => label === 'Billing' ? !demo && role === 'owner' : demo ? !['Calendar', 'Media', 'Edit website', 'Shop', 'Social', 'Settings'].includes(label)
+      <StudioNavigation groups={groups.flatMap(([heading, links]) => {
+        const visibleLinks = links.filter(([label]) => label === 'Billing' ? !demo && role === 'owner' : demo ? !['Calendar', 'Media', 'Edit website', 'Shop', 'Social', 'Settings'].includes(label)
             : isStudioAdmin(role) || ['Overview', 'Projects', 'Media',
               ...(role === 'social' ? ['Social calendar', 'Ideas', 'What’s on', 'Guidelines', 'Content', 'Analytics', 'Search & Visibility', 'Google Business', 'Google Ads', 'Website Analytics', 'Reviews'] : ['Edit website']),
               ...(role === 'assistant' ? ['Calendar'] : []),
-              ...(role === 'editor' ? ['Import website'] : [])].includes(label)).map(([label, path, Icon]) => {
-            const selected = active === label || (path.startsWith('/studio/social/') && active === 'Social '+path.split('/').pop()) || (path.startsWith('/studio/marketing/') && active === 'Marketing '+path.split('/').pop()) || (active === 'Website' && label === 'Edit website');
+              ...(role === 'editor' ? ['Import website'] : [])].includes(label));
+        if (!visibleLinks.length) return [];
+        const isSelected = (label: string, path: string) => active === label || (path.startsWith('/studio/social/') && active === 'Social '+path.split('/').pop()) || (path.startsWith('/studio/marketing/') && active === 'Marketing '+path.split('/').pop()) || (active === 'Website' && label === 'Edit website');
+        return [{ heading, selected: ['Social Calendar', 'Marketing'].includes(heading) && visibleLinks.some(([label, path]) => isSelected(label, path)), content: visibleLinks.map(([label, path, Icon]) => {
+            const selected = isSelected(label, path);
             return <IntentLink key={label} href={demo ? '/demo?view=' + encodeURIComponent(label) : path}
               aria-current={selected ? 'page' : undefined} className={'studio-nav ' + (selected ? 'is-active' : '')}>
               <Icon size={17} />{label}<StudioNavLoading />
             </IntentLink>;
-          })}
-        </div>)}
-      </nav>
+          }) }];
+      })} />
       <div className="sidebar-bottom studio-sidebar-footer">
         {role !== 'social' && <div className="studio-website-shortcuts" role="group" aria-label="Portfolio website">
           {publicPath ? (
